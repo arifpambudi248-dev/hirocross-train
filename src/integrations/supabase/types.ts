@@ -22,13 +22,14 @@ export type Database = {
           created_at: string
           id: string
           notes: string | null
-          percentages: Json
+          percentages: NonNullable<Json>
           plan_name: string
           planned_loads: Json | null
           start_date: string
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           athlete_id: string
           biomotor_config?: Json | null
@@ -36,7 +37,7 @@ export type Database = {
           created_at?: string
           id?: string
           notes?: string | null
-          percentages?: Json
+          percentages?: NonNullable<Json>
           plan_name: string
           planned_loads?: Json | null
           start_date: string
@@ -50,7 +51,7 @@ export type Database = {
           created_at?: string
           id?: string
           notes?: string | null
-          percentages?: Json
+          percentages?: NonNullable<Json>
           plan_name?: string
           planned_loads?: Json | null
           start_date?: string
@@ -75,6 +76,7 @@ export type Database = {
           target_value: number | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           athlete_id: string
           baseline_value?: number | null
@@ -116,6 +118,7 @@ export type Database = {
           new_value: number
           old_value: number
         }
+        ComputedFields: never
         Insert: {
           athlete_id: string
           created_at?: string
@@ -144,6 +147,7 @@ export type Database = {
           invited_by: string
           status: string
         }
+        ComputedFields: never
         Insert: {
           assigned_at?: string
           athlete_id: string
@@ -171,20 +175,21 @@ export type Database = {
           description: string | null
           id: string
           inverse: boolean
-          norms: Json
+          norms: NonNullable<Json>
           test_name: string
           unit: string
           updated_at: string
           use_age_based: boolean
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           category: string
           created_at?: string
           description?: string | null
           id?: string
           inverse?: boolean
-          norms?: Json
+          norms?: NonNullable<Json>
           test_name: string
           unit: string
           updated_at?: string
@@ -197,7 +202,7 @@ export type Database = {
           description?: string | null
           id?: string
           inverse?: boolean
-          norms?: Json
+          norms?: NonNullable<Json>
           test_name?: string
           unit?: string
           updated_at?: string
@@ -218,6 +223,7 @@ export type Database = {
           unit: string
           value: number
         }
+        ComputedFields: never
         Insert: {
           athlete_id: string
           category: string
@@ -252,6 +258,7 @@ export type Database = {
           plan_id: string
           priority: number | null
         }
+        ComputedFields: never
         Insert: {
           competition_date: string
           competition_name: string
@@ -295,6 +302,7 @@ export type Database = {
           sport: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           age?: number | null
           athlete_name: string
@@ -340,6 +348,7 @@ export type Database = {
           vj: number
           vj_score: number
         }
+        ComputedFields: never
         Insert: {
           athlete_id: string
           body_weight?: number | null
@@ -393,6 +402,7 @@ export type Database = {
           use_vbt: boolean
           weight_kg: number | null
         }
+        ComputedFields: never
         Insert: {
           completed_at?: string | null
           created_at?: string
@@ -457,6 +467,7 @@ export type Database = {
           name: string
           price: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           description?: string | null
@@ -501,6 +512,7 @@ export type Database = {
           user_id: string
           warmup_notes: string | null
         }
+        ComputedFields: never
         Insert: {
           assigned_by?: string | null
           athlete_name: string
@@ -561,6 +573,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           duration_minutes: number
@@ -591,6 +604,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role: Database["public"]["Enums"]["app_role"]
@@ -619,6 +633,7 @@ export type Database = {
           updated_at: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           approved_at?: string | null
           approved_by?: string | null
@@ -676,8 +691,8 @@ export type Database = {
           notes: string | null
           peak_power: number | null
           peak_velocity: number | null
-          rep_powers: Json
-          rep_velocities: Json
+          rep_powers: NonNullable<Json>
+          rep_velocities: NonNullable<Json>
           reps: number
           rom_auto: boolean
           rom_cm: number | null
@@ -689,6 +704,7 @@ export type Database = {
           velocity_loss_pct: number | null
           zone: string | null
         }
+        ComputedFields: never
         Insert: {
           athlete_id: string
           avg_velocity?: number | null
@@ -705,8 +721,8 @@ export type Database = {
           notes?: string | null
           peak_power?: number | null
           peak_velocity?: number | null
-          rep_powers?: Json
-          rep_velocities?: Json
+          rep_powers?: NonNullable<Json>
+          rep_velocities?: NonNullable<Json>
           reps?: number
           rom_auto?: boolean
           rom_cm?: number | null
@@ -734,8 +750,8 @@ export type Database = {
           notes?: string | null
           peak_power?: number | null
           peak_velocity?: number | null
-          rep_powers?: Json
-          rep_velocities?: Json
+          rep_powers?: NonNullable<Json>
+          rep_velocities?: NonNullable<Json>
           reps?: number
           rom_auto?: boolean
           rom_cm?: number | null
@@ -778,6 +794,7 @@ export type Database = {
           updated_at: string
           week_number: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           daya_tahan?: number | null
@@ -826,6 +843,7 @@ export type Database = {
           week_number: number
           week_start_date: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -869,6 +887,7 @@ export type Database = {
           updated_at: string
           week_number: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -911,6 +930,7 @@ export type Database = {
           updated_at: string
           week_number: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           focus_type: string
