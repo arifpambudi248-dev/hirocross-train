@@ -40,6 +40,7 @@ import {
 import { CameraVelocityTracker } from "@/components/vbt/CameraVelocityTracker";
 import { SensorVelocityTracker } from "@/components/vbt/SensorVelocityTracker";
 import { VelocitySpeedometer } from "@/components/vbt/VelocitySpeedometer";
+import { JumpMeasurementPanel, type JumpMeasurementResult } from "@/components/vbt/JumpMeasurementPanel";
 import {
   VBT_EXERCISES,
   buildRep,
@@ -50,6 +51,7 @@ import {
   velocityLoss,
   type VbtMethod,
 } from "@/lib/vbt";
+import { getJumpTestName } from "@/lib/jumpMeasurement";
 
 type VbtSet = {
   id: string;
@@ -68,10 +70,21 @@ type VbtSet = {
   notes: string | null;
 };
 
+type JumpTestHistory = {
+  id: string;
+  test_date: string;
+  test_name: string;
+  value: number;
+  unit: string;
+  notes: string | null;
+};
+
 export default function VBT() {
   const [userId, setUserId] = useState<string | null>(null);
   const [history, setHistory] = useState<VbtSet[]>([]);
+  const [jumpHistory, setJumpHistory] = useState<JumpTestHistory[]>([]);
   const [loading, setLoading] = useState(false);
+  const [savingJump, setSavingJump] = useState(false);
 
   const [method, setMethod] = useState<VbtMethod>("camera");
   const [exercise, setExercise] = useState(VBT_EXERCISES[0]);
@@ -88,6 +101,7 @@ export default function VBT() {
       if (user) {
         setUserId(user.id);
         loadHistory(user.id);
+        loadJumpHistory(user.id);
       }
     });
   }, []);
@@ -105,6 +119,23 @@ export default function VBT() {
       return;
     }
     setHistory((data as any[])?.map((d) => ({ ...d, rep_velocities: d.rep_velocities ?? [] })) ?? []);
+  };
+
+  const loadJumpHistory = async (uid: string) => {
+    const { data, error } = await supabase
+      .from("physical_tests")
+      .select("id, test_date, test_name, value, unit, notes")
+      .eq("athlete_id", uid)
+      .eq("category", "power")
+      .in("test_name", ["CMJ (Counter Movement Jump)", "Squat Jump"])
+      .order("test_date", { ascending: false })
+      .limit(20);
+
+    if (error) {
+      console.error("Gagal memuat riwayat lompatan", error);
+      return;
+    }
+    setJumpHistory((data ?? []) as JumpTestHistory[]);
   };
 
   const mv = useMemo(() => (reps.length ? Math.round(mean(reps) * 100) / 100 : 0), [reps]);
@@ -171,6 +202,37 @@ export default function VBT() {
     setReps([]);
     setNotes("");
     loadHistory(userId);
+  };
+
+  const saveJumpResult = async (result: JumpMeasurementResult): Promise<boolean> => {
+    if (!userId) {
+      toast.error("Akun belum siap. Muat ulang halaman lalu coba lagi.");
+      return false;
+    }
+
+    setSavingJump(true);
+    try {
+      const { error } = await supabase.from("physical_tests").insert({
+        athlete_id: userId,
+        test_date: new Date().toISOString().slice(0, 10),
+        category: "power",
+        test_name: getJumpTestName(result.protocol),
+        value: Number(result.heightCm.toFixed(1)),
+        unit: "cm",
+        notes: `Pengukuran VBT • Metode ${result.method === "camera" ? "kamera" : "sensor HP"} • Waktu melayang ${result.flightTimeSeconds.toFixed(3)} s. ${result.qualityNote}`,
+      });
+
+      if (error) throw error;
+      await loadJumpHistory(userId);
+      toast.success(`${getJumpTestName(result.protocol)} tersimpan di Tes Fisik`);
+      return true;
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "terjadi kesalahan";
+      toast.error(`Gagal menyimpan hasil lompatan: ${message}`);
+      return false;
+    } finally {
+      setSavingJump(false);
+    }
   };
 
   const deleteSet = async (id: string) => {
@@ -301,6 +363,67 @@ export default function VBT() {
               </div>
             </aside>
           </div>
+        </section>
+
+        <section className="space-y-4">
+          <div className="border-l-4 border-primary pl-3">
+            <p className="text-xs font-bold uppercase text-primary">Tes daya ledak</p>
+            <h2 className="font-vbt-heading text-xl uppercase sm:text-2xl">Vertical jump · VJ / CMJ</h2>
+          </div>
+          <JumpMeasurementPanel onAccept={saveJumpResult} isSaving={savingJump} />
+          <Card className="rounded-none">
+            <CardHeader>
+              <CardTitle className="text-lg">Riwayat VJ / CMJ</CardTitle>
+            </CardHeader>
+            <CardContent>
+              {jumpHistory.length === 0 ? (
+                <p className="text-sm text-muted-foreground">Belum ada hasil lompatan tersimpan.</p>
+              ) : (
+                <>
+                  <div className="space-y-2 sm:hidden">
+                    {jumpHistory.map((item) => (
+                      <div key={item.id} className="border border-border p-3">
+                        <div className="flex items-start justify-between gap-3">
+                          <div>
+                            <p className="font-semibold">{item.test_name}</p>
+                            <p className="text-xs text-muted-foreground">{item.test_date}</p>
+                          </div>
+                          <p className="shrink-0 font-vbt-heading text-2xl text-primary tabular-nums">
+                            {Number(item.value).toFixed(1)} <span className="text-sm">{item.unit}</span>
+                          </p>
+                        </div>
+                        {item.notes && <p className="mt-2 text-xs text-muted-foreground">{item.notes}</p>}
+                      </div>
+                    ))}
+                  </div>
+                  <div className="hidden overflow-x-auto sm:block">
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Tanggal</TableHead>
+                          <TableHead>Protokol</TableHead>
+                          <TableHead className="text-right">Tinggi</TableHead>
+                          <TableHead>Metode & kualitas</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {jumpHistory.map((item) => (
+                          <TableRow key={item.id}>
+                            <TableCell>{item.test_date}</TableCell>
+                            <TableCell className="font-medium">{item.test_name}</TableCell>
+                            <TableCell className="text-right font-vbt-heading text-lg text-primary">
+                              {Number(item.value).toFixed(1)} {item.unit}
+                            </TableCell>
+                            <TableCell className="max-w-xl text-xs text-muted-foreground">{item.notes || "—"}</TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </div>
+                </>
+              )}
+            </CardContent>
+          </Card>
         </section>
 
         {trendData.length > 1 && (

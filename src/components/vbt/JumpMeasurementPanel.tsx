@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AlertTriangle, Camera, Check, CircleStop, MoveUp, RotateCcw, Smartphone, Video, Wifi } from "lucide-react";
+import { AlertTriangle, Camera, CircleStop, MoveUp, RotateCcw, Save, Smartphone, Video, Wifi } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -26,9 +26,13 @@ type CameraSource = "live" | "upload";
 
 const MAX_SENSOR_GAP_MS = 180;
 
-export function JumpMeasurementPanel({ onAccept }: { onAccept: (result: JumpMeasurementResult) => void }) {
+export function JumpMeasurementPanel({ onAccept, isSaving = false }: {
+  onAccept: (result: JumpMeasurementResult) => Promise<boolean> | boolean;
+  isSaving?: boolean;
+}) {
   const [protocol, setProtocol] = useState<JumpProtocol>("cmj");
   const [method, setMethod] = useState<JumpCaptureMethod>("camera");
+  const [isSaved, setIsSaved] = useState(false);
   const [cameraSource, setCameraSource] = useState<CameraSource>("live");
   const [captureFps, setCaptureFps] = useState("30");
   const [playbackFps, setPlaybackFps] = useState("30");
@@ -80,6 +84,7 @@ export function JumpMeasurementPanel({ onAccept }: { onAccept: (result: JumpMeas
     const url = URL.createObjectURL(file);
     objectUrlRef.current = url;
     setVideoUrl(url);
+    setIsSaved(false);
     setCameraSource("upload");
     setTakeoffTime(null);
     setLandingTime(null);
@@ -96,6 +101,7 @@ export function JumpMeasurementPanel({ onAccept }: { onAccept: (result: JumpMeas
     }
 
     try {
+      setIsSaved(false);
       const stream = await navigator.mediaDevices.getUserMedia({
         audio: false,
         video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 60, max: 120 } },
@@ -151,6 +157,7 @@ export function JumpMeasurementPanel({ onAccept }: { onAccept: (result: JumpMeas
       toast.error("Putar video lalu jeda pada frame yang ingin ditandai");
       return;
     }
+    setIsSaved(false);
     if (event === "takeoff") setTakeoffTime(time);
     else setLandingTime(time);
   };
@@ -188,6 +195,7 @@ export function JumpMeasurementPanel({ onAccept }: { onAccept: (result: JumpMeas
     }
 
     sensorArmedAtRef.current = null;
+    setIsSaved(false);
     takeoffAtRef.current = null;
     lastSampleAtRef.current = null;
     lowGCountRef.current = 0;
@@ -277,20 +285,30 @@ export function JumpMeasurementPanel({ onAccept }: { onAccept: (result: JumpMeas
 
   const acceptResult = () => {
     if (method === "camera" && cameraResult) {
-      onAccept({
+      const accepted = onAccept({
         heightCm: cameraResult.height,
         flightTimeSeconds: cameraResult.flightTime,
         protocol,
         method,
         qualityNote: `Video ${cameraSource === "live" ? `kamera (${captureFps} fps)` : `impor (${captureFps} fps sumber / ${playbackFps} fps pemutaran)`}; titik lepas dan mendarat ditandai manual. Estimasi flight-time; samakan tinggi tubuh saat lepas dan kontak mendarat.`,
       });
+      if (accepted instanceof Promise) {
+        void accepted.then((saved) => saved && setIsSaved(true));
+      } else if (accepted) {
+        setIsSaved(true);
+      }
       return;
     }
     if (sensorHeight !== null && sensorFlightTime !== null) {
       const quality = sensorHz === null || sensorHz < 50
         ? `Sensor eksperimental; ${sensorHz === null ? "frekuensi sampel belum cukup" : `frekuensi sekitar ${Math.round(sensorHz)} Hz`}; hasil kasar, bukan pengganti force plate.`
         : `Sensor eksperimental; sekitar ${Math.round(sensorHz)} Hz, ${sensorSamples} sampel; hasil kasar, bukan pengganti force plate.`;
-      onAccept({ heightCm: sensorHeight, flightTimeSeconds: sensorFlightTime, protocol, method, qualityNote: quality });
+      const accepted = onAccept({ heightCm: sensorHeight, flightTimeSeconds: sensorFlightTime, protocol, method, qualityNote: quality });
+      if (accepted instanceof Promise) {
+        void accepted.then((saved) => saved && setIsSaved(true));
+      } else if (accepted) {
+        setIsSaved(true);
+      }
     }
   };
 
@@ -312,14 +330,14 @@ export function JumpMeasurementPanel({ onAccept }: { onAccept: (result: JumpMeas
         <div className="mt-4 grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(220px,280px)]">
           <div className="space-y-2">
             <Label htmlFor="jump-protocol">Protokol</Label>
-            <select id="jump-protocol" value={protocol} onChange={(event) => setProtocol(event.target.value as JumpProtocol)} className="h-10 w-full border border-input bg-background px-3 text-sm text-foreground">
+            <select id="jump-protocol" value={protocol} onChange={(event) => { setProtocol(event.target.value as JumpProtocol); setIsSaved(false); }} className="h-10 w-full border border-input bg-background px-3 text-sm text-foreground">
               <option value="cmj">CMJ — turun-ayun lalu melompat</option>
               <option value="vertical-jump">VJ — Squat Jump, tanpa ayunan</option>
             </select>
           </div>
           <div className="space-y-2">
             <Label>Metode pengukuran</Label>
-            <Tabs value={method} onValueChange={(value) => setMethod(value as JumpCaptureMethod)}>
+            <Tabs value={method} onValueChange={(value) => { setMethod(value as JumpCaptureMethod); setIsSaved(false); }}>
               <TabsList className="grid w-full grid-cols-2">
                 <TabsTrigger value="camera" className="gap-1"><Camera className="h-4 w-4" /> Kamera</TabsTrigger>
                 <TabsTrigger value="sensor" className="gap-1"><Smartphone className="h-4 w-4" /> Sensor HP</TabsTrigger>
@@ -366,8 +384,8 @@ export function JumpMeasurementPanel({ onAccept }: { onAccept: (result: JumpMeas
               </div>
               {cameraSource === "upload" && (
                 <div className="grid grid-cols-2 gap-3">
-                  <div className="space-y-1"><Label htmlFor="jump-source-fps">FPS sumber video</Label><Input id="jump-source-fps" type="number" inputMode="numeric" min="1" step="1" value={captureFps} onChange={(event) => setCaptureFps(event.target.value)} /></div>
-                  <div className="space-y-1"><Label htmlFor="jump-playback-fps">FPS pemutaran</Label><Input id="jump-playback-fps" type="number" inputMode="numeric" min="1" step="1" value={playbackFps} onChange={(event) => setPlaybackFps(event.target.value)} /></div>
+                  <div className="space-y-1"><Label htmlFor="jump-source-fps">FPS sumber video</Label><Input id="jump-source-fps" type="number" inputMode="numeric" min="1" step="1" value={captureFps} onChange={(event) => { setCaptureFps(event.target.value); setIsSaved(false); }} /></div>
+                  <div className="space-y-1"><Label htmlFor="jump-playback-fps">FPS pemutaran</Label><Input id="jump-playback-fps" type="number" inputMode="numeric" min="1" step="1" value={playbackFps} onChange={(event) => { setPlaybackFps(event.target.value); setIsSaved(false); }} /></div>
                 </div>
               )}
               <p className="text-xs text-muted-foreground">Video dianalisis lokal dan tidak diunggah. Untuk slow motion, isi FPS sumber asli serta FPS pemutaran berkas.</p>
@@ -427,7 +445,10 @@ export function JumpMeasurementPanel({ onAccept }: { onAccept: (result: JumpMeas
 
         <div className="flex flex-col gap-3 border-t border-border pt-4 sm:flex-row sm:items-center sm:justify-between">
           <p className="max-w-2xl text-xs text-muted-foreground">Tinggi dihitung dari waktu melayang dan mengasumsikan tinggi pusat tubuh sama saat lepas dan kontak mendarat. Hasil kamera tetap perlu tinjauan; mode sensor hanya estimasi.</p>
-          <Button onClick={acceptResult} disabled={!canAccept} className="gap-2"><Check className="h-4 w-4" /> Pakai hasil {protocolName}</Button>
+          <Button onClick={acceptResult} disabled={!canAccept || isSaving || isSaved} className="gap-2">
+            <Save className="h-4 w-4" />
+            {isSaving ? "Menyimpan..." : isSaved ? "Hasil tersimpan" : `Simpan hasil ${protocolName}`}
+          </Button>
         </div>
       </CardContent>
     </Card>
