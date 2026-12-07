@@ -7,6 +7,7 @@ import { Progress } from "@/components/ui/progress";
 import { Calendar, TrendingUp, TrendingDown, Activity, Target, Dumbbell, Heart, Users, AlertCircle, CheckCircle, Trophy, Flame, Zap, Clock, ArrowUpRight, ArrowDownRight } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { format, subDays, startOfWeek, endOfWeek, parseISO } from "date-fns";
 import { id as idLocale } from "date-fns/locale";
@@ -39,6 +40,25 @@ type RecentSession = {
   load_final: number;
   rpe: number;
 };
+
+const athleteHomeLinks = [
+  { to: "/annual-plan", label: "Annual Plan", icon: Calendar },
+  { to: "/program-latihan", label: "Program Latihan", icon: Dumbbell },
+  { to: "/vbt", label: "VBT & Lompatan", icon: Zap },
+  { to: "/body-map", label: "Muscle Map", icon: Activity },
+  { to: "/tes-fisik", label: "Tes Fisik", icon: Target },
+  { to: "/readiness", label: "Readiness", icon: Heart },
+  { to: "/laporan", label: "Laporan Performa", icon: TrendingUp },
+];
+
+const coachHomeLinks = [
+  { to: "/athlete-management", label: "Kelola Atlet", icon: Users },
+  { to: "/coach/vbt", label: "Dashboard VBT", icon: Zap },
+  { to: "/athlete-comparison", label: "Perbandingan Atlet", icon: TrendingUp },
+  { to: "/program-latihan", label: "Program Latihan", icon: Dumbbell },
+  { to: "/tes-fisik", label: "Tes Fisik", icon: Target },
+  { to: "/laporan", label: "Laporan Performa", icon: Activity },
+];
 
 const Index = () => {
   const [userId, setUserId] = useState<string | null>(null);
@@ -357,12 +377,12 @@ const Index = () => {
         <div className="mb-4 sm:mb-6 lg:mb-8 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
           <div>
             <h1 className="text-xl sm:text-2xl md:text-3xl lg:text-4xl font-bold text-foreground mb-1 sm:mb-2">
-              {isCoach ? "Dashboard Pelatih" : "Sistem Periodisasi Latihan Atletik"}
+              {isCoach ? "Dashboard Pelatih" : "HIROCROSS TRAIN"}
             </h1>
             <p className="text-muted-foreground text-sm sm:text-base lg:text-lg">
               {isCoach
-                ? "Monitoring dan analisis performa tim secara keseluruhan"
-                : "Platform komprehensif untuk monitoring dan analisis performa atlet"}
+                ? "Pantau load, readiness, dan hasil latihan tim"
+                : "Latihan, pengukuran, dan progres performa atlet"}
             </p>
           </div>
           {isCoach && (
@@ -380,6 +400,32 @@ const Index = () => {
           )}
         </div>
 
+        <section className="mb-5 sm:mb-7" aria-label={isCoach ? "Akses pelatih" : "Akses atlet"}>
+          <div className="mb-3 flex items-center justify-between">
+            <h2 className="text-base font-semibold sm:text-lg">{isCoach ? "Pusat Pelatih" : "Pusat Atlet"}</h2>
+          </div>
+          <div className={`grid gap-2 sm:gap-3 ${isCoach ? "grid-cols-2 sm:grid-cols-3 lg:grid-cols-6" : "grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7"}`}>
+            {(isCoach ? coachHomeLinks : athleteHomeLinks).map(({ to, label, icon: Icon }) => (
+              <Link
+                key={to}
+                to={to}
+                className="group block h-full rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <Card className="h-full transition-colors group-hover:border-primary group-hover:bg-muted/30">
+                  <CardContent className="flex min-h-[96px] items-center justify-between gap-2 p-3 sm:min-h-[108px] sm:p-4">
+                    <div className="min-w-0">
+                      <div className="mb-2 flex h-8 w-8 items-center justify-center rounded-md bg-primary/10 text-primary">
+                        <Icon className="h-4 w-4" aria-hidden="true" />
+                      </div>
+                      <p className="text-sm font-semibold leading-tight">{label}</p>
+                    </div>
+                    <ArrowUpRight className="h-4 w-4 shrink-0 text-muted-foreground transition-colors group-hover:text-primary" aria-hidden="true" />
+                  </CardContent>
+                </Card>
+              </Link>
+            ))}
+          </div>
+        </section>
 
         {/* Training Recommendation Alert */}
         {!isCoach && recommendation && (
@@ -845,98 +891,6 @@ const Index = () => {
           </>
         )}
 
-        {/* Feature Cards */}
-        {!isCoach && (
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 lg:gap-6 mb-4 sm:mb-6 lg:mb-8">
-          <Card className="hover:shadow-lg transition-shadow cursor-pointer">
-            <CardHeader className="flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:space-x-4 pb-1 sm:pb-2 p-3 sm:p-4 lg:p-6">
-              <Calendar className="h-6 w-6 sm:h-8 sm:w-8 text-primary shrink-0" />
-              <div className="min-w-0">
-                <CardTitle className="text-sm sm:text-base lg:text-lg">Annual Plan</CardTitle>
-                <p className="text-xs sm:text-sm text-muted-foreground">GPP-SPP-Pra-Komp</p>
-              </div>
-            </CardHeader>
-            <CardContent className="p-3 sm:p-4 lg:p-6 pt-0 hidden sm:block">
-              <p className="text-xs sm:text-sm">Periodisasi tahunan dengan grafik load</p>
-            </CardContent>
-          </Card>
-
-          <Card className="hover:shadow-lg transition-shadow cursor-pointer">
-            <CardHeader className="flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:space-x-4 pb-1 sm:pb-2 p-3 sm:p-4 lg:p-6">
-              <TrendingUp className="h-6 w-6 sm:h-8 sm:w-8 text-primary shrink-0" />
-              <div className="min-w-0">
-                <CardTitle className="text-sm sm:text-base lg:text-lg">Analisis Load</CardTitle>
-                <p className="text-xs sm:text-sm text-muted-foreground">FFF & ACWR</p>
-              </div>
-            </CardHeader>
-            <CardContent className="p-3 sm:p-4 lg:p-6 pt-0 hidden sm:block">
-              <p className="text-xs sm:text-sm">Fitness, Fatigue, Form, dan ACWR monitoring</p>
-            </CardContent>
-          </Card>
-
-          <Card className="hover:shadow-lg transition-shadow cursor-pointer">
-            <CardHeader className="flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:space-x-4 pb-1 sm:pb-2 p-3 sm:p-4 lg:p-6">
-              <Activity className="h-6 w-6 sm:h-8 sm:w-8 text-primary shrink-0" />
-              <div className="min-w-0">
-                <CardTitle className="text-sm sm:text-base lg:text-lg">Readiness</CardTitle>
-                <p className="text-xs sm:text-sm text-muted-foreground">VJ + RHR</p>
-              </div>
-            </CardHeader>
-            <CardContent className="p-3 sm:p-4 lg:p-6 pt-0 hidden sm:block">
-              <p className="text-xs sm:text-sm">Monitoring kesiapan atlet harian</p>
-            </CardContent>
-          </Card>
-
-          <Card className="hover:shadow-lg transition-shadow cursor-pointer">
-            <CardHeader className="flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:space-x-4 pb-1 sm:pb-2 p-3 sm:p-4 lg:p-6">
-              <Target className="h-6 w-6 sm:h-8 sm:w-8 text-primary shrink-0" />
-              <div className="min-w-0">
-                <CardTitle className="text-sm sm:text-base lg:text-lg">Tes Fisik</CardTitle>
-                <p className="text-xs sm:text-sm text-muted-foreground">6 Kategori</p>
-              </div>
-            </CardHeader>
-            <CardContent className="p-3 sm:p-4 lg:p-6 pt-0 hidden sm:block">
-              <p className="text-xs sm:text-sm">Tracking tes kondisi fisik atlet</p>
-            </CardContent>
-          </Card>
-        </div>
-        )}
-
-        {!isCoach && (
-        <Card>
-          <CardHeader className="p-3 sm:p-4 lg:p-6">
-            <CardTitle className="text-sm sm:text-base lg:text-lg">Fitur Utama</CardTitle>
-          </CardHeader>
-          <CardContent className="p-3 sm:p-4 lg:p-6 pt-0">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 lg:gap-6">
-              <div className="space-y-1 sm:space-y-2">
-                <h3 className="font-semibold text-primary text-xs sm:text-sm lg:text-base">Training Load Otomatis</h3>
-                <p className="text-[10px] sm:text-xs lg:text-sm text-muted-foreground">
-                  Perhitungan load otomatis dari RPE × durasi dengan opsi edit manual
-                </p>
-              </div>
-              <div className="space-y-1 sm:space-y-2">
-                <h3 className="font-semibold text-primary text-xs sm:text-sm lg:text-base">Grafik FFF</h3>
-                <p className="text-[10px] sm:text-xs lg:text-sm text-muted-foreground">
-                  Visualisasi Fitness (CTL), Fatigue (ATL), dan Form (TSB)
-                </p>
-              </div>
-              <div className="space-y-1 sm:space-y-2">
-                <h3 className="font-semibold text-primary text-xs sm:text-sm lg:text-base">ACWR Monitoring</h3>
-                <p className="text-[10px] sm:text-xs lg:text-sm text-muted-foreground">
-                  Deteksi dini risiko overtraining dengan Acute:Chronic Workload Ratio
-                </p>
-              </div>
-              <div className="space-y-1 sm:space-y-2">
-                <h3 className="font-semibold text-primary text-xs sm:text-sm lg:text-base">Readiness Scoring</h3>
-                <p className="text-[10px] sm:text-xs lg:text-sm text-muted-foreground">
-                  Skor 0-100 dari Vertical Jump dan Resting Heart Rate
-                </p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-        )}
       </div>
       <BottomNavigation />
     </div>
